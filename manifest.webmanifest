@@ -1,0 +1,12 @@
+{
+  "name": "Virtual Walkie Talkie Pro",
+  "short_name": "واکی‌تاکی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08140f",
+  "theme_color": "#10251d",
+  "description": "واکی‌تاکی صوتی آنلاین با اتاق خصوصی"
+}

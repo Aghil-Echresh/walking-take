@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10251d">
+  <meta name="description" content="واکی‌تاکی صوتی آنلاین، اتاق خصوصی و مکالمه با نگه‌داشتن دکمه صحبت">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Virtual Walkie Talkie Pro</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08140f;--panel:#10251d;--panel2:#173529;--green:#32d583;--muted:#a8c1b4;--red:#ff6b6b}
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1b4935 0,#08140f 58%);font-family:Tahoma,Arial,sans-serif;color:#f4fff8;display:flex;justify-content:center;padding:22px 14px calc(22px + env(safe-area-inset-bottom))}
+    main{width:min(100%,520px)} header{text-align:center;padding:12px 8px 20px} .logo{width:72px;height:72px;border-radius:22px;background:#1a3b2c;display:grid;place-items:center;margin:auto auto 12px;border:1px solid #3b7558;font-size:34px}
+    h1{font-size:23px;margin:6px 0}.sub{color:var(--muted);font-size:13px;line-height:1.8}
+    .card{background:linear-gradient(145deg,#153427,#0e2119);border:1px solid #28513c;border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0004}
+    label{display:block;color:#c5ddce;font-size:13px;margin:0 0 8px}input{width:100%;border:1px solid #38644c;background:#07170f;color:white;border-radius:12px;padding:14px;font:inherit;direction:ltr;text-align:left;outline:none}input:focus{border-color:var(--green)}
+    .row{display:flex;gap:9px}.row>*{flex:1;min-width:0}button{border:0;border-radius:13px;padding:13px 15px;font:inherit;font-weight:bold;cursor:pointer;color:#062014;background:var(--green)}button.secondary{background:#244a37;color:#eafff1;border:1px solid #3c7052}button.danger{background:#572b2b;color:#ffe8e8;border:1px solid #874343}button:disabled{opacity:.45;cursor:not-allowed}
+    .status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;line-height:1.8}.dot{width:10px;height:10px;border-radius:50%;background:#87978d;flex:none}.dot.on{background:var(--green);box-shadow:0 0 12px #32d583}
+    .talk-wrap{text-align:center;padding:18px 4px 8px}.talk{width:190px;height:190px;border-radius:50%;font-size:23px;background:linear-gradient(145deg,#45ed9b,#13a765);box-shadow:0 12px 0 #087344,0 20px 38px #0007;border:8px solid #c1ffdc;color:#06351f;touch-action:none;user-select:none;-webkit-user-select:none}.talk.active{background:linear-gradient(145deg,#ff9b80,#ff5656);box-shadow:0 12px 0 #9c2929,0 20px 38px #0007;border-color:#ffd0c7;color:#390b0b;transform:translateY(7px)}
+    .hint{font-size:12px;color:var(--muted);margin-top:20px;line-height:1.9}.peers{font-size:13px;color:#d4eadb;line-height:2}.tiny{font-size:11px;color:#8da99a;line-height:1.8}.hidden{display:none!important}
+    footer{text-align:center;color:#789486;font-size:11px;padding:16px}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">📻</div>
+    <h1>Virtual Walkie Talkie Pro</h1>
+    <div class="sub">واکی‌تاکی صوتی آنلاین<br>برای صحبت، دکمه سبز را نگه دار</div>
+  </header>
+
+  <section class="card">
+    <label for="server">آدرس سرور ارتباطی (WebSocket)</label>
+    <input id="server" autocomplete="url" spellcheck="false" value="wss://walkie-talkie-signal.aghilechresh83.workers.dev/signal">
+    <p class="tiny">آدرس سرور قابل تغییر است. سرور باید پیام‌های اتاق و WebRTC را بین اعضا منتقل کند.</p>
+    <label for="room" style="margin-top:15px">کد اتاق</label>
+    <div class="row">
+      <input id="room" maxlength="32" value="KOMEIL-01" aria-label="کد اتاق">
+      <button class="secondary" id="makeRoom" type="button">کد تازه</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="connect" type="button">ورود به اتاق</button>
+      <button id="disconnect" class="danger" type="button" disabled>قطع اتصال</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="status"><span class="dot" id="dot"></span><span id="status">هنوز وصل نشده‌ای</span></div>
+    <div class="talk-wrap">
+      <button class="talk" id="talk" type="button" disabled>🎙️<br>برای صحبت<br>نگه دار</button>
+      <div class="hint" id="talkHint">ابتدا وارد اتاق شو. برای مکالمه، میکروفون باید مجاز باشد.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <strong style="font-size:14px">اعضای اتاق</strong>
+    <div class="peers" id="peers">هنوز عضوی وارد نشده است.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="secondary" id="install" type="button" disabled>⬇ نصب برنامه</button>
+      <button class="secondary" id="mute" type="button" disabled>🔊 صدای دریافتی: روشن</button>
+    </div>
+  </section>
+
+  <section class="card tiny">
+    <strong>راهنمای سریع</strong><br>
+    ۱) دو گوشی باید همین صفحه را باز کنند و آدرس سرور یکسان باشد.<br>
+    ۲) کد اتاق را در هر دو گوشی یکسان وارد کنید.<br>
+    ۳) هر دو نفر «ورود به اتاق» را بزنند و اجازه میکروفون بدهند.<br>
+    ۴) دکمه سبز را فقط هنگام صحبت نگه دارید.
+  </section>
+  <footer>Virtual Walkie Talkie Pro · نسخه آزمایشی PWA</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const serverEl=$('server'), roomEl=$('room'), connectBtn=$('connect'), disconnectBtn=$('disconnect');
+  const talkBtn=$('talk'), statusEl=$('status'), dot=$('dot'), peersEl=$('peers');
+  let ws=null, localStream=null, peers=new Map(), clientId=Math.random().toString(36).slice(2,10);
+  let installPrompt=null, remoteAudio=[], muted=false, joined=false;
+
+  function status(s,ok=false){statusEl.textContent=s;dot.classList.toggle('on',ok)}
+  function send(obj){if(ws && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({...obj,room:roomEl.value.trim(),from:clientId}))}
+  function peerLabel(){peersEl.textContent=peers.size?`${peers.size} ارتباط صوتی برقرار/در حال برقراری`:'منتظر ورود اعضای دیگر...'}
+  function newPeer(id){
+    if(peers.has(id)) return peers.get(id);
+    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+    localStream?.getTracks().forEach(t=>pc.addTrack(t,localStream));
+    pc.onicecandidate=e=>{if(e.candidate)send({type:'candidate',to:id,candidate:e.candidate})};
+    pc.ontrack=e=>{
+      let audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;audio.srcObject=e.streams[0];audio.muted=muted;
+      document.body.appendChild(audio);remoteAudio.push(audio);audio.play().catch(()=>{});
+    };
+    pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')status('اتصال صوتی برقرار است',true);if(['failed','disconnected','closed'].includes(pc.connectionState))status('ارتباط صوتی ناپایدار یا قطع شد',false)};
+    peers.set(id,pc);peerLabel();return pc;
+  }
+  async function offer(id){
+    const pc=newPeer(id);const offer=await pc.createOffer();await pc.setLocalDescription(offer);send({type:'offer',to:id,sdp:pc.localDescription});
+  }
+  async function handleMessage(m){
+    if(!m || m.from===clientId) return;
+    if(m.type==='joined'){joined=true;status('به اتاق وصل شدی؛ منتظر نفر دیگر...',true);(m.peers||[]).forEach(id=>offer(id).catch(console.error));return}
+    if(m.type==='peer-joined'){if(m.peer) offer(m.peer).catch(console.error);return}
+    if(m.type==='peer-left'){const pc=peers.get(m.peer);pc?.close();peers.delete(m.peer);peerLabel();return}
+    if(!m.from) return;
+    const pc=newPeer(m.from);
+    try{
+      if(m.type==='offer'){await pc.setRemoteDescription(m.sdp);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:'answer',to:m.from,sdp:pc.localDescription})}
+      else if(m.type==='answer'){await pc.setRemoteDescription(m.sdp)}
+      else if(m.type==='candidate' && m.candidate){await pc.addIceCandidate(m.candidate)}
+    }catch(e){console.error(e);status('خطا در مذاکره ارتباط صوتی',false)}
+  }
+  async function start(){
+    const url=serverEl.value.trim(), room=roomEl.value.trim();
+    if(!url.startsWith('wss://') && !url.startsWith('ws://')){status('آدرس سرور باید با ws:// یا wss:// شروع شود');return}
+    if(!room){status('کد اتاق را وارد کن');return}
+    try{
+      status('در حال گرفتن اجازه میکروفون...');
+      localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      status('در حال اتصال به سرور...');
+      ws=new WebSocket(url);
+      ws.onopen=()=>{send({type:'join',room});connectBtn.disabled=true;disconnectBtn.disabled=false;talkBtn.disabled=false;$('mute').disabled=false;status('به سرور وصل شد؛ در حال ورود به اتاق...',true)};
+      ws.onmessage=e=>{try{handleMessage(JSON.parse(e.data))}catch(err){console.error(err)}};
+      ws.onerror=()=>status('خطا در اتصال سرور. آدرس و فعال بودن سرور را بررسی کن.');
+      ws.onclose=()=>{if(joined)status('اتصال سرور بسته شد');cleanup(false)};
+    }catch(e){status(e.name==='NotAllowedError'?'اجازه میکروفون داده نشد':`خطا: ${e.message}`);cleanup(false)}
+  }
+  function cleanup(closeSocket=true){
+    if(closeSocket && ws){ws.onclose=null;ws.close()}
+    ws=null;joined=false;peers.forEach(pc=>pc.close());peers.clear();remoteAudio.forEach(a=>a.remove());remoteAudio=[];
+    localStream?.getTracks().forEach(t=>t.stop());localStream=null;
+    connectBtn.disabled=false;disconnectBtn.disabled=true;talkBtn.disabled=true;talkBtn.classList.remove('active');$('mute').disabled=true;peerLabel();
+  }
+  function push(on){
+    if(!localStream || !joined && (!ws || ws.readyState!==WebSocket.OPEN))return;
+    localStream.getAudioTracks().forEach(t=>t.enabled=on);
+    talkBtn.classList.toggle('active',on);$('talkHint').textContent=on?'در حال ارسال صدای تو...':'دکمه را نگه دار تا صحبت کنی';
+  }
+  talkBtn.addEventListener('pointerdown',e=>{e.preventDefault();push(true);talkBtn.setPointerCapture?.(e.pointerId)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>talkBtn.addEventListener(ev,()=>push(false)));
+  talkBtn.addEventListener('contextmenu',e=>e.preventDefault());
+  connectBtn.onclick=start;
+  disconnectBtn.onclick=()=>{send({type:'leave'});cleanup();status('از اتاق خارج شدی')};
+  $('makeRoom').onclick=()=>roomEl.value='KOM-'+Math.random().toString(36).slice(2,7).toUpperCase();
+  $('mute').onclick=()=>{muted=!muted;remoteAudio.forEach(a=>a.muted=muted);$('mute').textContent=muted?'🔇 صدای دریافتی: خاموش':'🔊 صدای دریافتی: روشن'};
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').disabled=false});
+  $('install').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('install').disabled=true}else alert('از منوی مرورگر گزینه Add to Home screen یا نصب برنامه را انتخاب کن.')};
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+  if(!navigator.mediaDevices?.getUserMedia){status('برای استفاده از میکروفون، صفحه را با HTTPS باز کن.')}
+  peerLabel();
+})();
+</script>
+</body>
+</html>
